@@ -1,79 +1,113 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>随机名言生成器</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: system-ui, sans-serif;
-        }
-        body {
-            min-height: 100vh;
-            background-color: #f0f4f8;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .card {
-            background: white;
-            padding: 40px;
-            border-radius: 16px;
-            max-width: 500px;
-            text-align: center;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-        }
-        #quote {
-            font-size: 22px;
-            color: #333;
-            margin-bottom: 16px;
-        }
-        #author {
-            font-size: 16px;
-            color: #666;
-            margin-bottom: 30px;
-        }
-        button {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 10px;
-            background-color: #2563eb;
-            color: white;
-            font-size: 17px;
-            cursor: pointer;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>随机名言生成器</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+}
+body {
+  min-height: 100vh;
+  background-color: #f0f4f8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.card {
+  background: white;
+  padding: 40px;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+#quote {
+  font-size: 22px;
+  color: #333;
+  line-height: 1.6;
+  margin-bottom: 16px;
+  min-height: 70px;
+}
+#quote::before { content: "「"; color: #2563eb; }
+#quote::after { content: "」"; color: #2563eb; }
+#author {
+  font-size: 16px;
+  color: #666;
+  margin-bottom: 30px;
+  min-height: 24px;
+}
+button {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 10px;
+  background-color: #2563eb;
+  color: white;
+  font-size: 17px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+button:hover { background-color: #1d4ed8; }
+button:active { transform: scale(0.97); }
+button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+.show { animation: fadeIn 0.35s ease; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 480px) {
+  .card { padding: 28px 22px; }
+  #quote { font-size: 19px; }
+}
+</style>
 </head>
 <body>
-    <div class="card">
-        <div id="quote"></div>
-        <div id="author"></div>
-        <button onclick="getNewQuote()">换一句名言</button>
-    </div>
+<div class="card">
+  <div id="quote" aria-live="polite"></div>
+  <div id="author" aria-live="polite"></div>
+  <button type="button" onclick="getNewQuote()">换一句名言</button>
+</div>
+<script>
+const quoteList = [
+  { text: "道阻且长，行则将至", author: "《诗经·蒹葭》化用" },
+  { text: "千里之行，始于足下", author: "老子" },
+  { text: "长风破浪会有时，直挂云帆济沧海", author: "李白" },
+  { text: "路漫漫其修远兮，吾将上下而求索", author: "屈原" },
+  { text: "业精于勤，荒于嬉", author: "韩愈" }
+];
 
-    <script>
-        const quoteList = [
-            {text:"道阻且长，行则将至", author:"《荀子》"},
-            {text:"千里之行，始于足下", author:"老子"},
-            {text:"长风破浪会有时，直挂云帆济沧海", author:"李白"},
-            {text:"路漫漫其修远兮，吾将上下而求索", author:"屈原"},
-            {text:"业精于勤，荒于嬉", author:"韩愈"}
-        ];
-        const quoteDom = document.getElementById("quote");
-        const authorDom = document.getElementById("author");
+const quoteDom = document.getElementById("quote");
+const authorDom = document.getElementById("author");
+let lastIndex = -1;
 
-        function getNewQuote(){
-            const random = Math.floor(Math.random() * quoteList.length);
-            quoteDom.innerText = quoteList[random].text;
-            authorDom.innerText = "——" + quoteList[random].author;
-        }
-        // 页面加载自动显示一句
-        getNewQuote();
-    </script>
+function getNewQuote() {
+  let random = Math.floor(Math.random() * quoteList.length);
+  // 避免连续两次抽到同一句
+  if (quoteList.length > 1 && random === lastIndex) {
+    random = (random + 1) % quoteList.length;
+  }
+  lastIndex = random;
+
+  quoteDom.textContent = quoteList[random].text;
+  authorDom.textContent = "——" + quoteList[random].author;
+
+  // 重新触发淡入动画
+  [quoteDom, authorDom].forEach(function (el) {
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+  });
+}
+
+// 页面加载自动显示一句
+getNewQuote();
+</script>
 </body>
 </html>

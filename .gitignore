@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+node_modules/
+dist/
+.workbuddy/
+.slidep/
+.cache/
+preview/
+随机名言生成器立项展示/
+随机名言生成器课程分享/

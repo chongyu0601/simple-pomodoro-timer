@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>办公微培训卡片生成器 · 企业版</title>
+<style>
+:root {
+  --bg: #FBFAF6;
+  --ink: #2F2E2B;
+  --sub: #5A5852;
+  --muted: #8A8880;
+  --accent: #3E6B8A;
+  --primary: #2563EB;
+  --line: #E3E0D7;
+  --panel: #F4F2EB;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif; }
+body { min-height: 100vh; background: var(--bg); color: var(--ink); padding: 28px 32px 48px; }
+.wrap { max-width: 1160px; margin: 0 auto; }
+
+.topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.eyebrow { font-size: 13px; color: var(--accent); letter-spacing: 1px; }
+h1 { font-size: 30px; line-height: 1.3; margin-top: 10px; }
+.lede { font-size: 15px; color: var(--sub); line-height: 1.7; margin-top: 10px; }
+.top-actions { display: flex; gap: 10px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+
+button { border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 14px; padding: 10px 16px; border-radius: 8px; cursor: pointer; transition: background-color .2s ease, transform .1s ease; }
+button:hover { background: var(--panel); }
+button:active { transform: scale(.97); }
+button:focus-visible { outline: 3px solid #93C5FD; outline-offset: 2px; }
+button.primary { background: var(--primary); color: #fff; border-color: var(--primary); font-size: 16px; padding: 12px 26px; }
+button.primary:hover { background: #1D4ED8; }
+
+.controls { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; padding: 18px 0 22px; }
+.controls label { font-size: 14px; color: var(--sub); display: flex; align-items: center; gap: 8px; }
+select, input[type="text"], textarea { font-family: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
+select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #93C5FD; outline-offset: 1px; }
+.hint { font-size: 13px; color: var(--muted); margin-left: auto; }
+
+.layout { display: flex; gap: 28px; align-items: flex-start; }
+.card { flex: 1 1 auto; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 34px 38px 30px; box-shadow: 0 4px 16px rgba(47,46,43,.05); position: relative; }
+.card.show { animation: fadeIn .35s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tag { display: inline-block; font-size: 13px; color: var(--accent); background: var(--panel); border-radius: 6px; padding: 5px 12px; }
+.meta { font-size: 13px; color: var(--muted); }
+.quote { font-size: 27px; line-height: 1.65; min-height: 132px; margin-top: 30px; color: var(--ink); }
+.quote::before { content: "「"; color: var(--primary); }
+.quote::after { content: "」"; color: var(--primary); }
+.source { font-size: 16px; color: var(--sub); min-height: 26px; margin-top: 12px; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+.toast { position: absolute; right: 26px; bottom: 24px; font-size: 13px; color: var(--accent); background: var(--panel); border-radius: 6px; padding: 7px 12px; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+.toast.on { opacity: 1; }
+
+.side { width: 306px; flex: 0 0 306px; display: flex; flex-direction: column; gap: 16px; }
+.panel { background: var(--panel); border-radius: 10px; padding: 20px; }
+.panel h2 { font-size: 15px; color: var(--accent); font-weight: 600; }
+.stats { display: flex; gap: 16px; margin-top: 16px; }
+.stats div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.stats b { font-size: 26px; font-weight: 600; }
+.stats span { font-size: 13px; color: var(--muted); }
+.recent { list-style: none; margin-top: 12px; }
+.recent li { padding: 9px 0; border-bottom: 1px solid #DCD8CD; }
+.recent li:last-child { border-bottom: none; }
+.recent .empty { font-size: 13px; color: var(--muted); }
+.r-text { display: block; font-size: 13px; line-height: 1.55; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-meta { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.feat { list-style: none; margin-top: 12px; }
+.feat li { font-size: 13px; color: var(--sub); line-height: 1.9; padding-left: 14px; position: relative; }
+.feat li::before { content: "·"; position: absolute; left: 2px; color: var(--accent); }
+footer { font-size: 13px; color: var(--muted); line-height: 1.8; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+footer a { color: var(--accent); }
+
+body.present .top-actions, body.present .controls, body.present .side, body.present footer { display: none; }
+body.present .wrap { max-width: 900px; }
+body.present .layout { margin-top: 48px; }
+body.present .card { padding: 56px 60px; }
+body.present .quote { font-size: 40px; min-height: 200px; }
+body.present .source { font-size: 20px; }
+body.present .actions button.primary { font-size: 18px; padding: 14px 32px; }
+
+.modal { position: fixed; inset: 0; background: rgba(47,46,43,.4); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 10; }
+.modal[hidden] { display: none; }
+.modal-box { background: var(--bg); border-radius: 12px; width: 100%; max-width: 720px; max-height: 86vh; display: flex; flex-direction: column; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+.modal-head h2 { font-size: 19px; }
+.modal-body { padding: 22px 24px; overflow-y: auto; }
+.form-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+.form-grid textarea { width: 100%; min-height: 68px; resize: vertical; line-height: 1.6; }
+.form-grid input[type="text"] { flex: 1 1 220px; }
+.form-grid select { flex: 0 0 auto; }
+.form-grid button { flex: 0 0 auto; }
+.lib-title { font-size: 14px; color: var(--accent); margin: 24px 0 10px; }
+.lib-list { border: 1px solid var(--line); border-radius: 8px; background: #fff; max-height: 240px; overflow-y: auto; }
+.lib-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.lib-row:last-child { border-bottom: none; }
+.lib-main { flex: 1; min-width: 0; }
+.lib-text { font-size: 14px; line-height: 1.5; }
+.lib-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.lib-del { font-size: 12px; padding: 6px 10px; color: #A33; }
+.modal-foot { display: flex; gap: 10px; flex-wrap: wrap; padding: 16px 24px; border-top: 1px solid var(--line); }
+.modal-foot .note { font-size: 12px; color: var(--muted); line-height: 1.7; width: 100%; }
+
+@media (max-width: 900px) {
+  body { padding: 20px 18px 36px; }
+  .topbar { flex-direction: column; }
+  .top-actions { justify-content: flex-start; }
+  .layout { flex-direction: column; }
+  .side { width: 100%; flex: none; }
+  .card { width: 100%; padding: 26px 22px; }
+  .quote { font-size: 22px; min-height: 110px; }
+  .hint { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">随机名言生成器 · 企业扩展版</div>
+      <h1>办公微培训卡片生成器</h1>
+      <p class="lede">一次 30 秒，一条办公要点。企业自建内容库，按部门随机推送，学习记录可导出。</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="btn-present">投屏模式</button>
+      <button type="button" id="btn-library">内容库管理</button>
+      <button type="button" id="btn-export">导出记录</button>
+    </div>
+  </header>
+
+  <section class="controls">
+    <label for="dept">适用部门
+      <select id="dept">
+        <option value="全员">全员</option>
+        <option value="行政">行政</option>
+        <option value="技术">技术</option>
+        <option value="销售">销售</option>
+        <option value="新入职">新入职</option>
+      </select>
+    </label>
+    <label for="cat">培训主题
+      <select id="cat">
+        <option value="全部">全部</option>
+        <option value="办公软件">办公软件</option>
+        <option value="协作规范">协作规范</option>
+        <option value="信息安全">信息安全</option>
+        <option value="制度要点">制度要点</option>
+        <option value="职业素养">职业素养</option>
+      </select>
+    </label>
+    <span class="hint">快捷键：空格 / → 换一条，Esc 退出投屏</span>
+  </section>
+
+  <main class="layout">
+    <section class="card" id="card">
+      <div class="card-head">
+        <span class="tag" id="tag">培训主题</span>
+        <span class="meta" id="meta"></span>
+      </div>
+      <div class="quote" id="quote" aria-live="polite"></div>
+      <div class="source" id="source" aria-live="polite"></div>
+      <div class="actions">
+        <button type="button" class="primary" id="btn-next">换一条</button>
+        <button type="button" id="btn-fav">收藏</button>
+        <button type="button" id="btn-copy">复制</button>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </section>
+
+    <aside class="side">
+      <div class="panel">
+        <h2>本次学习</h2>
+        <div class="stats">
+          <div><b id="stat-count">0</b><span>已学条数</span></div>
+          <div><b id="stat-fav">0</b><span>收藏条目</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>最近记录</h2>
+        <ul class="recent" id="recent"></ul>
+      </div>
+      <div class="panel">
+        <h2>企业能力</h2>
+        <ul class="feat">
+          <li>自建内容库与部门分类</li>
+          <li>学习记录留痕与 CSV 导出</li>
+          <li>投屏 / 大屏培训模式</li>
+          <li>可演进为订阅制与私有部署</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    单文件 · 零依赖 · 离线可用 ｜ <a href="../index.html">返回课程版</a> ｜
+    场景与盈利模式见仓库内 <code>docs/商业化方案.md</code>；内容库、收藏与记录保存在本机浏览器。
+  </footer>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-label="内容库管理">
+    <div class="modal-head">
+      <h2>内容库管理</h2>
+      <button type="button" id="btn-close">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <textarea id="f-text" placeholder="培训内容，例如：发送会议纪要前，先写清结论与待办责任人。"></textarea>
+        <input type="text" id="f-source" placeholder="来源（可留空，默认「企业内部资料」）">
+        <select id="f-cat">
+          <option value="办公软件">办公软件</option>
+          <option value="协作规范">协作规范</option>
+          <option value="信息安全">信息安全</option>
+          <option value="制度要点">制度要点</option>
+          <option value="职业素养">职业素养</option>
+        </select>
+        <select id="f-dept">
+          <option value="全员">全员</option>
+          <option value="行政">行政</option>
+          <option value="技术">技术</option>
+          <option value="销售">销售</option>
+          <option value="新入职">新入职</option>
+        </select>
+        <select id="f-sec">
+          <option value="30">30 秒</option>
+          <option value="60">60 秒</option>
+          <option value="90">90 秒</option>
+        </select>
+        <button type="button" class="primary" id="btn-add">添加条目</button>
+      </div>
+      <div class="lib-title">当前内容库（内置 14 条 + 自定义 <span id="lib-custom">0</span> 条）</div>
+      <div class="lib-list" id="lib-list"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btn-export-json">导出内容库 JSON</button>
+      <button type="button" id="btn-import-json">导入内容库 JSON</button>
+      <button type="button" id="btn-reset">恢复默认</button>
+      <input type="file" id="f-import" accept=".json,application/json" hidden>
+      <div class="note">自定义条目、学习记录与收藏仅保存在本机浏览器（localStorage）；导出 JSON 可用于团队间交换内容库，也是后续接入后台配置的数据格式。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+var DEFAULT_CARDS = [
+  { text: "Excel 中按 Ctrl+Shift+L 可为表头快速添加筛选，先筛选再核对，比逐行查找省时。", source: "办公效率手册 · 内部整理", cat: "办公软件", dept: "全员", seconds: 30 },
+  { text: "复制公式前先确认引用范围，必要时用 F4 切换绝对引用，避免计算结果跟着位置跑偏。", source: "办公效率手册 · 内部整理", cat: "办公软件", dept: "全员", seconds: 30 },
+  { text: "共享文档用「建议模式」留痕，定稿后再切回「编辑模式」，便于追溯修改人。", source: "协作工具使用规范", cat: "办公软件", dept: "技术", seconds: 30 },
+  { text: "发送会议纪要前，先写清结论与待办责任人，再补讨论过程。", source: "协作规范 · 内部整理", cat: "协作规范", dept: "全员", seconds: 30 },
+  { text: "跨部门请求写清「背景 / 需要什么 / 截止时间」三件事，能省掉一轮来回确认。", source: "协作规范 · 内部整理", cat: "协作规范", dept: "全员", seconds: 30 },
+  { text: "客户材料对外发送前，确认版本号与收件人清单，避免发出旧稿。", source: "对外沟通规范", cat: "协作规范", dept: "销售", seconds: 30 },
+  { text: "离开工位前锁屏（Win+L），含客户信息的表格不要留在桌面。", source: "信息安全管理制度", cat: "信息安全", dept: "全员", seconds: 30 },
+  { text: "收到索要账号、验证码或付款账户变更的邮件，先通过已知渠道电话确认，不直接回邮件确认。", source: "信息安全管理制度", cat: "信息安全", dept: "全员", seconds: 60 },
+  { text: "企业数据不上传至未经批准的第三方工具与个人网盘。", source: "信息安全管理制度", cat: "信息安全", dept: "技术", seconds: 30 },
+  { text: "报销单据在费用发生后 30 天内提交，附件需包含发票与审批记录。", source: "财务报销制度", cat: "制度要点", dept: "行政", seconds: 30 },
+  { text: "请假与外出在系统中提前登记，紧急情况下当日补录并说明原因。", source: "考勤管理制度", cat: "制度要点", dept: "全员", seconds: 30 },
+  { text: "新入职首周完成安全培训与设备领取确认，账号权限按岗位最小化开通。", source: "入职指引", cat: "制度要点", dept: "新入职", seconds: 60 },
+  { text: "汇报先说结论，再给依据，最后讲需要对方决策什么。", source: "职业素养 · 内部整理", cat: "职业素养", dept: "全员", seconds: 30 },
+  { text: "任务预计延期时，要在截止前主动说明原因，并给出新的完成时间点。", source: "职业素养 · 内部整理", cat: "职业素养", dept: "全员", seconds: 30 }
+];
+
+var KEYS = { cards: "qg_ent_cards_v1", log: "qg_ent_log_v1", fav: "qg_ent_fav_v1" };
+var custom = [];
+var log = [];
+var favs = [];
+var current = null;
+var lastText = "";
+var presenting = false;
+var toastTimer = null;
+
+function $(id) { return document.getElementById(id); }
+function load(key) {
+  try {
+    var v = JSON.parse(localStorage.getItem(key) || "null");
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 浏览器禁用本地存储时静默降级 */ }
+}
+function allCards() { return DEFAULT_CARDS.concat(custom); }
+function currentPool() {
+  var d = $("dept").value, c = $("cat").value;
+  return allCards().filter(function (x) {
+    return (c === "全部" || x.cat === c) && (d === "全员" || x.dept === "全员" || x.dept === d);
+  });
+}
+function toast(msg) {
+  var el = $("toast");
+  el.textContent = msg;
+  el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove("on"); }, 1800);
+}
+function renderCard(item) {
+  $("tag").textContent = item.cat;
+  $("meta").textContent = "建议 " + item.seconds + " 秒 · " + item.dept;
+  $("quote").textContent = item.text;
+  $("source").textContent = "—— " + item.source;
+  $("btn-fav").textContent = favs.indexOf(item.text) >= 0 ? "已收藏" : "收藏";
+  var card = $("card");
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+}
+function renderStats() {
+  $("stat-count").textContent = log.length;
+  $("stat-fav").textContent = favs.length;
+  $("lib-custom").textContent = custom.length;
+}
+function renderRecent() {
+  var ul = $("recent");
+  ul.innerHTML = "";
+  var items = log.slice(0, 5);
+  if (!items.length) {
+    var li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "暂无记录";
+    ul.appendChild(li);
+    return;
+  }
+  items.forEach(function (it) {
+    var li = document.createElement("li");
+    var t = document.createElement("span");
+    t.className = "r-text";
+    t.textContent = it.text;
+    var m = document.createElement("span");
+    m.className = "r-meta";
+    m.textContent = it.cat + " · " + String(it.time).split(" ")[0];
+    li.appendChild(t);
+    li.appendChild(m);
+    ul.appendChild(li);
+  });
+}
+function nextCard() {
+  var pool = currentPool();
+  if (!pool.length) {
+    $("tag").textContent = "暂无内容";
+    $("meta").textContent = "";
+    $("quote").textContent = "当前筛选条件下没有培训条目，请调整主题 / 部门，或在内容库中新增。";
+    $("source").textContent = "";
+    current = null;
+    return;
+  }
+  var pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1) {
+    var guard = 0;
+    while (pick.text === lastText && guard++ < 8) {
+      pick = pool[Math.floor(Math.random() * pool.length)];
+    }
+  }
+  current = pick;
+  lastText = pick.text;
+  renderCard(pick);
+  log.unshift({
+    time: new Date().toLocaleString("zh-CN"),
+    text: pick.text,
+    cat: pick.cat,
+    dept: $("dept").value
+  });
+  log = log.slice(0, 200);
+  save(KEYS.log, log);
+  renderStats();
+  renderRecent();
+}
+function toggleFav() {
+  if (!current) return;
+  var i = favs.indexOf(current.text);
+  if (i >= 0) { favs.splice(i, 1); toast("已取消收藏"); }
+  else { favs.push(current.text); toast("已收藏，可在培训记录中核对"); }
+  save(KEYS.fav, favs);
+  renderStats();
+  $("btn-fav").textContent = favs.indexOf(current.text) >= 0 ? "已收藏" : "收藏";
+}
+function fallbackCopy(s) {
+  var ta = document.createElement("textarea");
+  ta.value = s;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); toast("已复制到剪贴板"); }
+  catch (e) { toast("复制失败，请手动选择文本"); }
+  document.body.removeChild(ta);
+}
+function copyCard() {
+  if (!current) return;
+  var s = current.text + "\n—— " + current.source;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(s).then(function () { toast("已复制到剪贴板"); }).catch(function () { fallbackCopy(s); });
+  } else { fallbackCopy(s); }
+}
+function download(blob, name) {
+  var a = document.createElement("a");
+  var url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+function exportCSV() {
+  if (!log.length) { toast("暂无学习记录"); return; }
+  var esc = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
+  var rows = [["时间", "主题", "适用部门", "培训内容"]];
+  log.forEach(function (r) { rows.push([r.time, r.cat, r.dept, r.text]); });
+  var csv = "\uFEFF" + rows.map(function (r) { return r.map(esc).join(","); }).join("\r\n");
+  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "培训学习记录.csv");
+  toast("学习记录已导出");
+}
+function togglePresent() {
+  presenting = !presenting;
+  document.body.classList.toggle("present", presenting);
+  $("btn-present").textContent = presenting ? "退出投屏" : "投屏模式";
+}
+function renderLibrary() {
+  var box = $("lib-list");
+  box.innerHTML = "";
+  allCards().forEach(function (c, idx) {
+    var row = document.createElement("div");
+    row.className = "lib-row";
+    var main = document.createElement("div");
+    main.className = "lib-main";
+    var t = document.createElement("div");
+    t.className = "lib-text";
+    t.textContent = c.text;
+    var m = document.createElement("div");
+    m.className = "lib-meta";
+    m.textContent = c.cat + " · " + c.dept + " · " + c.source;
+    main.appendChild(t);
+    main.appendChild(m);
+    row.appendChild(main);
+    if (idx >= DEFAULT_CARDS.length) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "lib-del";
+      b.textContent = "删除";
+      b.onclick = function () {
+        custom.splice(idx - DEFAULT_CARDS.length, 1);
+        save(KEYS.cards, custom);
+        renderLibrary();
+        renderStats();
+        nextCard();
+      };
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  });
+  $("lib-custom").textContent = custom.length;
+}
+function openLibrary() { renderLibrary(); $("modal").hidden = false; }
+function closeLibrary() { $("modal").hidden = true; }
+function addCard() {
+  var text = $("f-text").value.trim();
+  if (!text) { toast("请先填写培训内容"); return; }
+  custom.push({
+    text: text,
+    source: $("f-source").value.trim() || "企业内部资料",
+    cat: $("f-cat").value,
+    dept: $("f-dept").value,
+    seconds: Number($("f-sec").value) || 30
+  });
+  save(KEYS.cards, custom);
+  $("f-text").value = "";
+  $("f-source").value = "";
+  renderLibrary();
+  toast("已加入内容库");
+  nextCard();
+}
+function exportJSON() {
+  download(new Blob([JSON.stringify(custom, null, 2)], { type: "application/json;charset=utf-8" }), "企业内容库.json");
+  toast("内容库已导出");
+}
+function importJSON(file) {
+  var r = new FileReader();
+  r.onload = function () {
+    try {
+      var arr = JSON.parse(r.result);
+      if (!Array.isArray(arr)) throw new Error("bad format");
+      var ok = arr.filter(function (x) { return x && typeof x.text === "string" && x.text.trim(); });
+      if (!ok.length) throw new Error("empty");
+      ok.forEach(function (x) {
+        custom.push({
+          text: x.text.trim(),
+          source: x.source || "企业内部资料",
+          cat: x.cat || "制度要点",
+          dept: x.dept || "全员",
+          seconds: Number(x.seconds) || 30
+        });
+      });
+      save(KEYS.cards, custom);
+      renderLibrary();
+      nextCard();
+      toast("已导入 " + ok.length + " 条内容");
+    } catch (e) { toast("文件格式不正确，需为条目数组 JSON"); }
+  };
+  r.readAsText(file);
+}
+function resetLibrary() {
+  custom = [];
+  save(KEYS.cards, custom);
+  renderLibrary();
+  nextCard();
+  toast("已恢复默认内容库");
+}
+
+$("btn-next").addEventListener("click", nextCard);
+$("btn-fav").addEventListener("click", toggleFav);
+$("btn-copy").addEventListener("click", copyCard);
+$("btn-export").addEventListener("click", exportCSV);
+$("btn-present").addEventListener("click", togglePresent);
+$("btn-library").addEventListener("click", openLibrary);
+$("btn-close").addEventListener("click", closeLibrary);
+$("btn-add").addEventListener("click", addCard);
+$("btn-export-json").addEventListener("click", exportJSON);
+$("btn-reset").addEventListener("click", resetLibrary);
+$("btn-import-json").addEventListener("click", function () { $("f-import").click(); });
+$("f-import").addEventListener("change", function (e) {
+  if (e.target.files && e.target.files[0]) importJSON(e.target.files[0]);
+  e.target.value = "";
+});
+$("dept").addEventListener("change", nextCard);
+$("cat").addEventListener("change", nextCard);
+$("modal").addEventListener("click", function (e) { if (e.target === $("modal")) closeLibrary(); });
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") {
+    closeLibrary();
+    if (presenting) togglePresent();
+    return;
+  }
+  var tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !$("modal").hidden) return;
+  if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); nextCard(); }
+});
+
+custom = load(KEYS.cards);
+log = load(KEYS.log);
+favs = load(KEYS.fav);
+nextCard();
+renderStats();
+renderRecent();
+</script>
+</body>
+</html>
