@@ -34,7 +34,7 @@ body {
   color: #333;
   line-height: 1.6;
   margin-bottom: 16px;
-  min-height: 70px;
+  min-height: 105px;
 }
 #quote::before { content: "「"; color: #2563eb; }
 #quote::after { content: "」"; color: #2563eb; }
@@ -57,6 +57,11 @@ button {
 button:hover { background-color: #1d4ed8; }
 button:active { transform: scale(0.97); }
 button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+.count {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #94a3b8;
+}
 .show { animation: fadeIn 0.35s ease; }
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
@@ -73,30 +78,95 @@ button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
   <div id="quote" aria-live="polite"></div>
   <div id="author" aria-live="polite"></div>
   <button type="button" onclick="getNewQuote()">换一句名言</button>
+  <p class="count" id="count"></p>
 </div>
 <script>
+// 每条名言由「正文 + 出处」构成；扩充内容只需在此数组追加条目
 const quoteList = [
   { text: "道阻且长，行则将至", author: "《诗经·蒹葭》化用" },
-  { text: "千里之行，始于足下", author: "老子" },
-  { text: "长风破浪会有时，直挂云帆济沧海", author: "李白" },
-  { text: "路漫漫其修远兮，吾将上下而求索", author: "屈原" },
-  { text: "业精于勤，荒于嬉", author: "韩愈" }
+  { text: "千里之行，始于足下", author: "《老子·第六十四章》" },
+  { text: "长风破浪会有时，直挂云帆济沧海", author: "李白《行路难》" },
+  { text: "路漫漫其修远兮，吾将上下而求索", author: "屈原《离骚》" },
+  { text: "业精于勤，荒于嬉", author: "韩愈《进学解》" },
+  { text: "天行健，君子以自强不息", author: "《周易·乾卦》" },
+  { text: "地势坤，君子以厚德载物", author: "《周易·坤卦》" },
+  { text: "学而不思则罔，思而不学则殆", author: "《论语·为政》" },
+  { text: "三人行，必有我师焉", author: "《论语·述而》" },
+  { text: "知之为知之，不知为不知，是知也", author: "《论语·为政》" },
+  { text: "温故而知新，可以为师矣", author: "《论语·为政》" },
+  { text: "敏而好学，不耻下问", author: "《论语·公冶长》" },
+  { text: "己所不欲，勿施于人", author: "《论语·颜渊》" },
+  { text: "见贤思齐焉，见不贤而内自省也", author: "《论语·里仁》" },
+  { text: "不积跬步，无以至千里", author: "《荀子·劝学》" },
+  { text: "锲而不舍，金石可镂", author: "《荀子·劝学》" },
+  { text: "青，取之于蓝，而青于蓝", author: "《荀子·劝学》" },
+  { text: "博学之，审问之，慎思之，明辨之，笃行之", author: "《礼记·中庸》" },
+  { text: "玉不琢，不成器；人不学，不知道", author: "《礼记·学记》" },
+  { text: "学然后知不足，教然后知困", author: "《礼记·学记》" },
+  { text: "生于忧患，死于安乐", author: "《孟子·告子下》" },
+  { text: "富贵不能淫，贫贱不能移，威武不能屈", author: "《孟子·滕文公下》" },
+  { text: "穷则独善其身，达则兼善天下", author: "《孟子·尽心上》" },
+  { text: "知人者智，自知者明", author: "《老子·第三十三章》" },
+  { text: "上善若水，水善利万物而不争", author: "《老子·第八章》" },
+  { text: "合抱之木，生于毫末", author: "《老子·第六十四章》" },
+  { text: "慎终如始，则无败事", author: "《老子·第六十四章》" },
+  { text: "吾生也有涯，而知也无涯", author: "《庄子·养生主》" },
+  { text: "志不强者智不达", author: "《墨子·修身》" },
+  { text: "少壮不努力，老大徒伤悲", author: "汉乐府《长歌行》" },
+  { text: "欲穷千里目，更上一层楼", author: "王之涣《登鹳雀楼》" },
+  { text: "会当凌绝顶，一览众山小", author: "杜甫《望岳》" },
+  { text: "读书破万卷，下笔如有神", author: "杜甫《奉赠韦左丞丈二十二韵》" },
+  { text: "天生我材必有用，千金散尽还复来", author: "李白《将进酒》" },
+  { text: "海内存知己，天涯若比邻", author: "王勃《送杜少府之任蜀州》" },
+  { text: "不畏浮云遮望眼，自缘身在最高层", author: "王安石《登飞来峰》" },
+  { text: "问渠那得清如许？为有源头活水来", author: "朱熹《观书有感》" },
+  { text: "纸上得来终觉浅，绝知此事要躬行", author: "陆游《冬夜读书示子聿》" },
+  { text: "山重水复疑无路，柳暗花明又一村", author: "陆游《游山西村》" },
+  { text: "沉舟侧畔千帆过，病树前头万木春", author: "刘禹锡《酬乐天扬州初逢席上见赠》" },
+  { text: "千磨万击还坚劲，任尔东西南北风", author: "郑燮《竹石》" },
+  { text: "莫等闲，白了少年头，空悲切", author: "岳飞《满江红》" },
+  { text: "落红不是无情物，化作春泥更护花", author: "龚自珍《己亥杂诗》" },
+  { text: "苟利国家生死以，岂因祸福避趋之", author: "林则徐《赴戍登程口占示家人》" },
+  { text: "其实地上本没有路，走的人多了，也便成了路", author: "鲁迅《故乡》" },
+  { text: "横眉冷对千夫指，俯首甘为孺子牛", author: "鲁迅《自嘲》" },
+  { text: "知识就是力量", author: "培根" },
+  { text: "读书足以怡情，足以傅彩，足以长才", author: "培根《论读书》" },
+  { text: "我思故我在", author: "笛卡尔《谈谈方法》" },
+  { text: "吾爱吾师，吾更爱真理", author: "亚里士多德" }
 ];
 
 const quoteDom = document.getElementById("quote");
 const authorDom = document.getElementById("author");
+document.getElementById("count").textContent =
+  "内置 " + quoteList.length + " 条经典名句 · 一轮内不重复";
+
+// 用「洗牌池」抽取：一轮内每条只出现一次，抽完自动重新洗牌
+let pool = [];
 let lastIndex = -1;
 
-function getNewQuote() {
-  let random = Math.floor(Math.random() * quoteList.length);
-  // 避免连续两次抽到同一句
-  if (quoteList.length > 1 && random === lastIndex) {
-    random = (random + 1) % quoteList.length;
+function refillPool() {
+  pool = quoteList.map(function (_, i) { return i; });
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
   }
-  lastIndex = random;
+  // 避免新一轮第一句与上一轮最后一句相同
+  if (pool.length > 1 && pool[pool.length - 1] === lastIndex) {
+    const tmp = pool[pool.length - 1];
+    pool[pool.length - 1] = pool[pool.length - 2];
+    pool[pool.length - 2] = tmp;
+  }
+}
 
-  quoteDom.textContent = quoteList[random].text;
-  authorDom.textContent = "——" + quoteList[random].author;
+function getNewQuote() {
+  if (pool.length === 0) refillPool();
+  const index = pool.pop();
+  lastIndex = index;
+
+  quoteDom.textContent = quoteList[index].text;
+  authorDom.textContent = "——" + quoteList[index].author;
 
   // 重新触发淡入动画
   [quoteDom, authorDom].forEach(function (el) {
