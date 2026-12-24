@@ -31,6 +31,8 @@ button:active { transform: scale(.97); }
 button:focus-visible { outline: 3px solid #93C5FD; outline-offset: 2px; }
 button.primary { background: var(--primary); color: #fff; border-color: var(--primary); font-size: 16px; padding: 12px 26px; }
 button.primary:hover { background: #1D4ED8; }
+button.vip { border-color: #C7A45A; color: #8A6624; background: #FBF4E4; font-weight: 600; }
+button.vip:hover { background: #F5E9CC; }
 
 .controls { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; padding: 18px 0 22px; }
 .controls label { font-size: 14px; color: var(--sub); display: flex; align-items: center; gap: 8px; }
@@ -73,7 +75,7 @@ footer { font-size: 13px; color: var(--muted); line-height: 1.8; margin-top: 30p
 footer a { color: var(--accent); }
 
 body.present .controls, body.present .side, body.present footer { display: none; }
-body.present #btn-library, body.present #btn-export { display: none; }
+body.present #btn-library, body.present #btn-export, body.present #btn-vip { display: none; }
 body.present .wrap { max-width: 900px; }
 body.present .layout { margin-top: 48px; }
 body.present .card { padding: 56px 60px; }
@@ -105,6 +107,15 @@ body.present .present-hint { display: block; }
 .modal-foot { display: flex; gap: 10px; flex-wrap: wrap; padding: 16px 24px; border-top: 1px solid var(--line); }
 .modal-foot .note { font-size: 12px; color: var(--muted); line-height: 1.7; width: 100%; }
 
+.vip-sec { font-size: 14px; color: var(--accent); margin: 20px 0 10px; font-weight: 600; }
+.vip-plan { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.vip-plan th, .vip-plan td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); line-height: 1.6; vertical-align: top; }
+.vip-plan th { background: var(--panel); color: var(--accent); font-weight: 600; }
+.vip-plan tr:last-child td { border-bottom: none; }
+.vip-note { font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 10px; }
+.vip-list { border: 1px solid var(--line); border-radius: 8px; background: #fff; max-height: 190px; overflow-y: auto; }
+.vip-empty { font-size: 13px; color: var(--muted); padding: 14px; }
+
 @media (max-width: 900px) {
   body { padding: 20px 18px 36px; }
   .topbar { flex-direction: column; }
@@ -112,7 +123,7 @@ body.present .present-hint { display: block; }
   .layout { flex-direction: column; }
   .side { width: 100%; flex: none; }
   .card { width: 100%; padding: 26px 22px; }
-  .quote { font-size: 22px; min-height: 110px; }
+  .quote { font-size: 22px; min-height: 150px; }
   .hint { margin-left: 0; }
 }
 </style>
@@ -123,9 +134,10 @@ body.present .present-hint { display: block; }
     <div>
       <div class="eyebrow">随机名言生成器 · 企业扩展版</div>
       <h1>办公微培训卡片生成器</h1>
-      <p class="lede">一次 30–60 秒，一条办公要点。企业自建内容库，按部门与主题筛选，学习记录可导出。</p>
+      <p class="lede">一次 30–60 秒，一条办公要点。企业自建内容库，按部门与主题筛选，学习记录可导出；内置企业术语卡片与 VIP 专属内容生成。</p>
     </div>
     <div class="top-actions">
+      <button type="button" class="vip" id="btn-vip">VIP 企业定制</button>
       <button type="button" id="btn-present">投屏模式</button>
       <button type="button" id="btn-library">内容库管理</button>
       <button type="button" id="btn-export">导出记录</button>
@@ -150,6 +162,7 @@ body.present .present-hint { display: block; }
         <option value="信息安全">信息安全</option>
         <option value="制度要点">制度要点</option>
         <option value="职业素养">职业素养</option>
+        <option value="企业术语">企业术语</option>
       </select>
     </label>
     <span class="hint">快捷键：空格 / → 换一条，Esc 退出投屏</span>
@@ -189,6 +202,7 @@ body.present .present-hint { display: block; }
         <ul class="feat">
           <li>自建内容库与部门分类</li>
           <li>学习记录留痕与 CSV 导出</li>
+          <li>企业术语卡片与 VIP 专属内容生成</li>
           <li>投屏 / 大屏培训模式</li>
           <li>可演进为订阅制与私有部署</li>
         </ul>
@@ -198,7 +212,7 @@ body.present .present-hint { display: block; }
 
   <footer>
     单文件 · 零依赖 · 离线可用 ｜ <a href="../index.html">返回课程版</a> ｜
-    场景与盈利模式见仓库内 <code>docs/商业化方案.md</code>；内容库、收藏与记录保存在本机浏览器。
+    场景与盈利模式见仓库内 <code>docs/商业化方案.md</code>；内容库、收藏与记录保存在本机浏览器。VIP 窗口为方案演示，不产生真实扣费。
   </footer>
 </div>
 
@@ -218,6 +232,7 @@ body.present .present-hint { display: block; }
           <option value="信息安全">信息安全</option>
           <option value="制度要点">制度要点</option>
           <option value="职业素养">职业素养</option>
+          <option value="企业术语">企业术语</option>
         </select>
         <select id="f-dept">
           <option value="全员">全员</option>
@@ -246,6 +261,72 @@ body.present .present-hint { display: block; }
   </div>
 </div>
 
+<div class="modal" id="vip-modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-label="VIP 企业定制">
+    <div class="modal-head">
+      <h2>VIP 企业定制 · 专属内容生成</h2>
+      <button type="button" id="btn-vip-close">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="vip-sec">为贵企业生成专属内容库</div>
+      <div class="form-grid">
+        <input type="text" id="v-company" placeholder="企业名称，例如：星辰科技">
+        <select id="v-industry">
+          <option value="通用">通用行业</option>
+          <option value="互联网">互联网 / 软件</option>
+          <option value="制造">制造业</option>
+          <option value="零售">零售 / 服务</option>
+          <option value="金融">金融</option>
+          <option value="教育">教育 / 培训</option>
+        </select>
+        <select id="v-dept">
+          <option value="全员">全员</option>
+          <option value="行政">行政</option>
+          <option value="技术">技术</option>
+          <option value="销售">销售</option>
+          <option value="新入职">新入职</option>
+        </select>
+        <select id="v-cat">
+          <option value="自动匹配">按行业自动匹配主题</option>
+          <option value="全部">全部主题</option>
+          <option value="办公软件">办公软件</option>
+          <option value="协作规范">协作规范</option>
+          <option value="信息安全">信息安全</option>
+          <option value="制度要点">制度要点</option>
+          <option value="职业素养">职业素养</option>
+          <option value="企业术语">企业术语</option>
+        </select>
+        <select id="v-count">
+          <option value="6">6 条</option>
+          <option value="10" selected>10 条</option>
+          <option value="14">14 条</option>
+        </select>
+        <button type="button" class="primary" id="btn-vip-generate">生成专属内容</button>
+      </div>
+      <div class="vip-note">按企业名称、行业、部门与主题，从内置要点和企业术语中组合出一份专属内容库；生成、预览与下载均在本机完成，不上传数据。</div>
+
+      <div class="vip-sec">生成预览 <span id="vip-label">（尚未生成）</span></div>
+      <div class="vip-list" id="vip-list"><div class="vip-empty">填写上方信息后点击「生成专属内容」。</div></div>
+
+      <div class="vip-sec">VIP 付费方案（课程演示）</div>
+      <table class="vip-plan">
+        <thead><tr><th>方案</th><th>包含内容</th><th>收费方式（设想）</th></tr></thead>
+        <tbody>
+          <tr><td>团队订阅版</td><td>账号与席位、后台内容库、部门学习记录汇总</td><td>按席位年费</td></tr>
+          <tr><td>内容定制服务</td><td>按企业行业与制度代建专属内容库、定期更新</td><td>定制费 + 年度维护费</td></tr>
+          <tr><td>企业私有版</td><td>内网部署、权限分级、合规报表、HR 系统对接</td><td>私有部署授权费</td></tr>
+        </tbody>
+      </table>
+      <div class="vip-note">说明：以上为 <code>docs/商业化方案.md</code> 中的收费设想。本窗口不接入支付、账号与服务端，不产生真实扣费；「生成专属内容」是可在本机运行的演示能力，载入后可像普通条目一样筛选、收藏与导出。</div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btn-vip-load">载入到当前内容库</button>
+      <button type="button" id="btn-vip-download">下载专属内容 JSON</button>
+      <div class="note">载入后内容保存在本机浏览器，可在「内容库管理」中删除或导出；下载的 JSON 也可直接再导入，格式与内容库管理一致。</div>
+    </div>
+  </div>
+</div>
+
 <script>
 var DEFAULT_CARDS = [
   { text: "Excel 中按 Ctrl+Shift+L 可为表头快速添加筛选，先筛选再核对，比逐行查找省时。", source: "办公效率手册 · 内部整理", cat: "办公软件", dept: "全员", seconds: 30 },
@@ -261,11 +342,23 @@ var DEFAULT_CARDS = [
   { text: "请假与外出在系统中提前登记，紧急情况下当日补录并说明原因。", source: "考勤管理制度", cat: "制度要点", dept: "全员", seconds: 30 },
   { text: "新入职首周完成安全培训与设备领取确认，账号权限按岗位最小化开通。", source: "入职指引", cat: "制度要点", dept: "新入职", seconds: 60 },
   { text: "汇报先说结论，再给依据，最后讲需要对方决策什么。", source: "职业素养 · 内部整理", cat: "职业素养", dept: "全员", seconds: 30 },
-  { text: "任务预计延期时，要在截止前主动说明原因，并给出新的完成时间点。", source: "职业素养 · 内部整理", cat: "职业素养", dept: "全员", seconds: 30 }
+  { text: "任务预计延期时，要在截止前主动说明原因，并给出新的完成时间点。", source: "职业素养 · 内部整理", cat: "职业素养", dept: "全员", seconds: 30 },
+  { text: "OKR：先说清目标，再用可量化的关键结果判断有没有做到，别把日常任务写成目标。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "全员", seconds: 30 },
+  { text: "KPI：把目标拆成可衡量的指标，指标要能对应到具体动作，否则只是一串数字。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "全员", seconds: 30 },
+  { text: "SOP（标准作业程序）：把重复工作写成固定步骤，减少因人而异的偏差，也方便新人接手。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "行政", seconds: 30 },
+  { text: "复盘：回看目标、实际结果、原因与下一步，重点是把经验变成下次可执行的做法。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "全员", seconds: 60 },
+  { text: "对齐：沟通后确认双方对目标、口径和时间点的理解一致，而不只是「说过了」。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "全员", seconds: 30 },
+  { text: "闭环：任务要有结论、责任人和复查节点，不能停在「已安排」。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "全员", seconds: 30 },
+  { text: "颗粒度：拆解任务时明确到什么程度算完成；太粗无法执行，太细增加沟通成本。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "技术", seconds: 30 },
+  { text: "里程碑：把长周期任务切成可验收的节点，便于提前发现延期。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "技术", seconds: 30 },
+  { text: "ROI（投入产出比）：评估一项投入是否值得，要同时看成本与可衡量的收益。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "全员", seconds: 30 },
+  { text: "漏斗：从触达、意向到成交逐层统计转化率，先找流失最多的一环。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "销售", seconds: 30 },
+  { text: "北极星指标：全团队共用一个反映长期价值的核心指标，避免各看各的数据。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "全员", seconds: 60 },
+  { text: "灰度发布：先让小比例用户用上新版本，确认稳定后再全量放开。", source: "企业术语速查 · 内部整理", cat: "企业术语", dept: "技术", seconds: 30 }
 ];
 
 var KEYS = { cards: "qg_ent_cards_v1", log: "qg_ent_log_v1", fav: "qg_ent_fav_v1" };
-var CAT_OK = ["办公软件", "协作规范", "信息安全", "制度要点", "职业素养"];
+var CAT_OK = ["办公软件", "协作规范", "信息安全", "制度要点", "职业素养", "企业术语"];
 var DEPT_OK = ["全员", "行政", "技术", "销售", "新入职"];
 var SEC_OK = [30, 60, 90];
 var custom = [];
@@ -515,6 +608,109 @@ function resetLibrary() {
   toast("已恢复默认内容库");
 }
 
+/* VIP 企业定制：按行业 / 部门 / 主题组合出一份本企业专属内容库（纯本机演示） */
+var INDUSTRY_CATS = {
+  "通用": ["企业术语", "职业素养", "协作规范"],
+  "互联网": ["信息安全", "企业术语", "协作规范"],
+  "制造": ["制度要点", "信息安全", "企业术语"],
+  "零售": ["协作规范", "职业素养", "企业术语"],
+  "金融": ["信息安全", "制度要点", "企业术语"],
+  "教育": ["职业素养", "协作规范", "企业术语"]
+};
+var vipDraft = [];
+var vipName = "本企业";
+
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function buildVip() {
+  vipName = $("v-company").value.trim() || "本企业";
+  var industry = $("v-industry").value;
+  var dept = $("v-dept").value;
+  var cat = $("v-cat").value;
+  var count = Number($("v-count").value);
+  if ([6, 10, 14].indexOf(count) < 0) count = 10;
+  var pref = INDUSTRY_CATS[industry] || INDUSTRY_CATS["通用"];
+  var pool = DEFAULT_CARDS.filter(function (c) {
+    if (cat === "自动匹配") return pref.indexOf(c.cat) >= 0;
+    if (cat === "全部") return true;
+    return c.cat === cat;
+  });
+  if (dept !== "全员") {
+    var fit = pool.filter(function (c) { return c.dept === "全员" || c.dept === dept; });
+    if (fit.length >= 3) pool = fit;
+  }
+  if (pool.length < 3) pool = DEFAULT_CARDS.slice();
+  var src = vipName + " · " + industry + "行业专属内容库";
+  var focus = cat === "自动匹配" ? "行业通用要点" : (cat === "全部" ? "综合要点" : cat + "要点");
+  vipDraft = [{
+    text: "欢迎使用「" + vipName + "」专属办公微培训库：本次聚焦" + industry + "场景下的" + focus + "，每条 30–60 秒读完。",
+    source: src, cat: "企业术语", dept: dept, seconds: 30
+  }];
+  shuffle(pool).slice(0, Math.min(count - 1, pool.length)).forEach(function (c) {
+    vipDraft.push({ text: "［" + vipName + "］" + c.text, source: src, cat: c.cat, dept: c.dept, seconds: c.seconds });
+  });
+  renderVip();
+}
+function renderVip() {
+  var box = $("vip-list");
+  box.innerHTML = "";
+  if (!vipDraft.length) {
+    var empty = document.createElement("div");
+    empty.className = "vip-empty";
+    empty.textContent = "填写上方信息后点击「生成专属内容」。";
+    box.appendChild(empty);
+    return;
+  }
+  vipDraft.forEach(function (c) {
+    var row = document.createElement("div");
+    row.className = "lib-row";
+    var main = document.createElement("div");
+    main.className = "lib-main";
+    var t = document.createElement("div");
+    t.className = "lib-text";
+    t.textContent = c.text;
+    var m = document.createElement("div");
+    m.className = "lib-meta";
+    m.textContent = c.cat + " · " + c.dept + " · " + c.source;
+    main.appendChild(t);
+    main.appendChild(m);
+    row.appendChild(main);
+    box.appendChild(row);
+  });
+  $("vip-label").textContent = "（" + vipName + " · " + vipDraft.length + " 条）";
+}
+function openVip() { $("vip-modal").hidden = false; $("v-company").focus(); }
+function closeVip() { $("vip-modal").hidden = true; $("btn-vip").focus(); }
+function loadVip() {
+  if (!vipDraft.length) { toast("请先生成专属内容"); return; }
+  var known = {};
+  allCards().forEach(function (c) { known[c.text] = 1; });
+  var added = 0;
+  vipDraft.forEach(function (c) {
+    if (known[c.text]) return;
+    known[c.text] = 1;
+    custom.push(c);
+    added++;
+  });
+  if (!added) { toast("这些条目已在内容库中"); return; }
+  save(KEYS.cards, custom);
+  renderLibrary();
+  renderStats();
+  nextCard();
+  toast("已载入 " + added + " 条专属内容");
+}
+function downloadVip() {
+  if (!vipDraft.length) { toast("请先生成专属内容"); return; }
+  download(new Blob([JSON.stringify(vipDraft, null, 2)], { type: "application/json;charset=utf-8" }), vipName + "-专属内容.json");
+  toast("专属内容 JSON 已下载");
+}
+
 $("btn-next").addEventListener("click", nextCard);
 $("btn-fav").addEventListener("click", toggleFav);
 $("btn-copy").addEventListener("click", copyCard);
@@ -533,14 +729,21 @@ $("f-import").addEventListener("change", function (e) {
 $("dept").addEventListener("change", nextCard);
 $("cat").addEventListener("change", nextCard);
 $("modal").addEventListener("click", function (e) { if (e.target === $("modal")) closeLibrary(); });
+$("btn-vip").addEventListener("click", openVip);
+$("btn-vip-close").addEventListener("click", closeVip);
+$("btn-vip-generate").addEventListener("click", buildVip);
+$("btn-vip-load").addEventListener("click", loadVip);
+$("btn-vip-download").addEventListener("click", downloadVip);
+$("vip-modal").addEventListener("click", function (e) { if (e.target === $("vip-modal")) closeVip(); });
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape") {
-    closeLibrary();
+    if (!$("vip-modal").hidden) closeVip();
+    else closeLibrary();
     if (presenting) togglePresent();
     return;
   }
   var tag = e.target && e.target.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !$("modal").hidden) return;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !$("modal").hidden || !$("vip-modal").hidden) return;
   if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); nextCard(); }
 });
 
