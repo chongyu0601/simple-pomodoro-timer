@@ -72,13 +72,16 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 footer { font-size: 13px; color: var(--muted); line-height: 1.8; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
 footer a { color: var(--accent); }
 
-body.present .top-actions, body.present .controls, body.present .side, body.present footer { display: none; }
+body.present .controls, body.present .side, body.present footer { display: none; }
+body.present #btn-library, body.present #btn-export { display: none; }
 body.present .wrap { max-width: 900px; }
 body.present .layout { margin-top: 48px; }
 body.present .card { padding: 56px 60px; }
 body.present .quote { font-size: 40px; min-height: 200px; }
 body.present .source { font-size: 20px; }
 body.present .actions button.primary { font-size: 18px; padding: 14px 32px; }
+.present-hint { display: none; font-size: 13px; color: var(--muted); margin-top: 20px; }
+body.present .present-hint { display: block; }
 
 .modal { position: fixed; inset: 0; background: rgba(47,46,43,.4); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 10; }
 .modal[hidden] { display: none; }
@@ -120,7 +123,7 @@ body.present .actions button.primary { font-size: 18px; padding: 14px 32px; }
     <div>
       <div class="eyebrow">随机名言生成器 · 企业扩展版</div>
       <h1>办公微培训卡片生成器</h1>
-      <p class="lede">一次 30 秒，一条办公要点。企业自建内容库，按部门随机推送，学习记录可导出。</p>
+      <p class="lede">一次 30–60 秒，一条办公要点。企业自建内容库，按部门与主题筛选，学习记录可导出。</p>
     </div>
     <div class="top-actions">
       <button type="button" id="btn-present">投屏模式</button>
@@ -165,6 +168,7 @@ body.present .actions button.primary { font-size: 18px; padding: 14px 32px; }
         <button type="button" id="btn-fav">收藏</button>
         <button type="button" id="btn-copy">复制</button>
       </div>
+      <div class="present-hint">按 Esc 或点击右上角「退出投屏」返回</div>
       <div class="toast" id="toast" role="status"></div>
     </section>
 
@@ -172,7 +176,7 @@ body.present .actions button.primary { font-size: 18px; padding: 14px 32px; }
       <div class="panel">
         <h2>本次学习</h2>
         <div class="stats">
-          <div><b id="stat-count">0</b><span>已学条数</span></div>
+          <div><b id="stat-count">0</b><span>记录条数</span></div>
           <div><b id="stat-fav">0</b><span>收藏条目</span></div>
         </div>
       </div>
@@ -229,15 +233,15 @@ body.present .actions button.primary { font-size: 18px; padding: 14px 32px; }
         </select>
         <button type="button" class="primary" id="btn-add">添加条目</button>
       </div>
-      <div class="lib-title">当前内容库（内置 14 条 + 自定义 <span id="lib-custom">0</span> 条）</div>
+      <div class="lib-title">当前内容库（内置 <span id="lib-builtin">0</span> 条 + 自定义 <span id="lib-custom">0</span> 条）</div>
       <div class="lib-list" id="lib-list"></div>
     </div>
     <div class="modal-foot">
-      <button type="button" id="btn-export-json">导出内容库 JSON</button>
+      <button type="button" id="btn-export-json">导出自定义内容 JSON</button>
       <button type="button" id="btn-import-json">导入内容库 JSON</button>
       <button type="button" id="btn-reset">恢复默认</button>
       <input type="file" id="f-import" accept=".json,application/json" hidden>
-      <div class="note">自定义条目、学习记录与收藏仅保存在本机浏览器（localStorage）；导出 JSON 可用于团队间交换内容库，也是后续接入后台配置的数据格式。</div>
+      <div class="note">自定义条目、学习记录与收藏仅保存在本机浏览器（localStorage）；导出的是自定义条目（不含内置示例），可直接再导入，也是后续接入后台配置的数据格式。导入时会校验主题、部门与时长，不在选项内的归入默认分类与全员。</div>
     </div>
   </div>
 </div>
@@ -261,6 +265,9 @@ var DEFAULT_CARDS = [
 ];
 
 var KEYS = { cards: "qg_ent_cards_v1", log: "qg_ent_log_v1", fav: "qg_ent_fav_v1" };
+var CAT_OK = ["办公软件", "协作规范", "信息安全", "制度要点", "职业素养"];
+var DEPT_OK = ["全员", "行政", "技术", "销售", "新入职"];
+var SEC_OK = [30, 60, 90];
 var custom = [];
 var log = [];
 var favs = [];
@@ -307,6 +314,7 @@ function renderCard(item) {
 function renderStats() {
   $("stat-count").textContent = log.length;
   $("stat-fav").textContent = favs.length;
+  $("lib-builtin").textContent = DEFAULT_CARDS.length;
   $("lib-custom").textContent = custom.length;
 }
 function renderRecent() {
@@ -357,7 +365,7 @@ function nextCard() {
     time: new Date().toLocaleString("zh-CN"),
     text: pick.text,
     cat: pick.cat,
-    dept: $("dept").value
+    dept: pick.dept
   });
   log = log.slice(0, 200);
   save(KEYS.log, log);
@@ -448,8 +456,8 @@ function renderLibrary() {
   });
   $("lib-custom").textContent = custom.length;
 }
-function openLibrary() { renderLibrary(); $("modal").hidden = false; }
-function closeLibrary() { $("modal").hidden = true; }
+function openLibrary() { renderLibrary(); $("modal").hidden = false; $("f-text").focus(); }
+function closeLibrary() { $("modal").hidden = true; $("btn-library").focus(); }
 function addCard() {
   var text = $("f-text").value.trim();
   if (!text) { toast("请先填写培训内容"); return; }
@@ -458,7 +466,7 @@ function addCard() {
     source: $("f-source").value.trim() || "企业内部资料",
     cat: $("f-cat").value,
     dept: $("f-dept").value,
-    seconds: Number($("f-sec").value) || 30
+    seconds: SEC_OK.indexOf(Number($("f-sec").value)) >= 0 ? Number($("f-sec").value) : 30
   });
   save(KEYS.cards, custom);
   $("f-text").value = "";
@@ -468,8 +476,8 @@ function addCard() {
   nextCard();
 }
 function exportJSON() {
-  download(new Blob([JSON.stringify(custom, null, 2)], { type: "application/json;charset=utf-8" }), "企业内容库.json");
-  toast("内容库已导出");
+  download(new Blob([JSON.stringify(custom, null, 2)], { type: "application/json;charset=utf-8" }), "企业自定义内容.json");
+  toast("自定义内容已导出");
 }
 function importJSON(file) {
   var r = new FileReader();
@@ -477,21 +485,24 @@ function importJSON(file) {
     try {
       var arr = JSON.parse(r.result);
       if (!Array.isArray(arr)) throw new Error("bad format");
-      var ok = arr.filter(function (x) { return x && typeof x.text === "string" && x.text.trim(); });
-      if (!ok.length) throw new Error("empty");
-      ok.forEach(function (x) {
+      var added = 0, skipped = 0;
+      arr.forEach(function (x) {
+        if (!x || typeof x.text !== "string" || !x.text.trim()) { skipped++; return; }
+        var sec = Number(x.seconds);
         custom.push({
           text: x.text.trim(),
-          source: x.source || "企业内部资料",
-          cat: x.cat || "制度要点",
-          dept: x.dept || "全员",
-          seconds: Number(x.seconds) || 30
+          source: (x.source && String(x.source).trim()) || "企业内部资料",
+          cat: CAT_OK.indexOf(x.cat) >= 0 ? x.cat : "制度要点",
+          dept: DEPT_OK.indexOf(x.dept) >= 0 ? x.dept : "全员",
+          seconds: SEC_OK.indexOf(sec) >= 0 ? sec : 30
         });
+        added++;
       });
+      if (!added) { toast("没有可导入的有效条目"); return; }
       save(KEYS.cards, custom);
       renderLibrary();
       nextCard();
-      toast("已导入 " + ok.length + " 条内容");
+      toast("已导入 " + added + " 条" + (skipped ? "，跳过 " + skipped + " 条无效数据" : ""));
     } catch (e) { toast("文件格式不正确，需为条目数组 JSON"); }
   };
   r.readAsText(file);
